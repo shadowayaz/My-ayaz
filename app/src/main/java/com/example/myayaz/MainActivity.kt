@@ -57,17 +57,20 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 data class RadyoKanali(val ad: String, val tur: String, val url: String)
+
+private fun linkKur(protokol: String, alanAdi: String, yol: String): String = "$protokol://$alanAdi/$yol"
+
 val radyoListesi = listOf(
-    RadyoKanali("TRT FM", "Pop / Türkçe Müzik", "https://" + "trt.radyotvonline.net/trtfm"),
-    RadyoKanali("TRT Türkü", "Türk Halk Müziği", "https://" + "trt.radyotvonline.net/trtturku"),
-    RadyoKanali("TRT Nağme", "Türk Sanat Müziği", "https://" + "trt.radyotvonline.net/trtnagme"),
-    RadyoKanali("TRT Radyo 1", "Haber / Kültür", "https://" + "trt.radyotvonline.net/trtradyo1"),
-    RadyoKanali("Alem FM", "Türkçe Pop", "http://" + "https://radyotvonline.com"),
-    RadyoKanali("PowerTürk", "Türkçe Pop", "http://" + "https://powergroup.com.tr/PowerTurk/mpeg/128/home"),
-    RadyoKanali("Power Pop", "Yabancı Hit", "https://" + "https://powerapp.com.tr/powerpop/abr/playlist.m3u8"),
-    RadyoKanali("Show Radyo", "Türkçe Pop", "https://" + "moondigitaledge.radyotvonline.net/show/playlist.m3u8"),
-    RadyoKanali("Slow Türk", "Slow / Romantik", "https://" + "https://rocketcdn.com"),
-    RadyoKanali("Radyo Turkuvaz", "Arabesk / Fantezi", "https://" + "trkvz-radyolar.ercdn.net/radyoturkuvaz/playlist.m3u8")
+    RadyoKanali("TRT FM", "Pop / Türkçe Müzik", linkKur("https", "trt.radyotvonline.net", "trtfm")),
+    RadyoKanali("TRT Türkü", "Türk Halk Müziği", linkKur("https", "trt.radyotvonline.net", "trtturku")),
+    RadyoKanali("TRT Nağme", "Türk Sanat Müziği", linkKur("https", "trt.radyotvonline.net", "trtnagme")),
+    RadyoKanali("TRT Radyo 1", "Haber / Kültür", linkKur("https", "trt.radyotvonline.net", "trtradyo1")),
+    RadyoKanali("Alem FM", "Türkçe Pop", linkKur("https", "https://radyotvonline.com", "turkmedya/alemfm.stream/playlist.m3u8")),
+    RadyoKanali("PowerTürk", "Türkçe Pop", linkKur("http", "https://listenpowerapp.com", "powerturk/mpeg/128/home")),
+    RadyoKanali("Power Pop", "Yabancı Hit", linkKur("https", "https://powerapp.com.tr", "powerpop/abr/playlist.m3u8")),
+    RadyoKanali("Show Radyo", "Türkçe Pop", linkKur("https", "moondigitaledge.radyotvonline.net", "show/playlist.m3u8")),
+    RadyoKanali("Slow Türk", "Slow / Romantik", linkKur("https", "radyo.duhnet.tv", "slowturk")),
+    RadyoKanali("Radyo Turkuvaz", "Arabesk / Fantezi", linkKur("https", "trkvz-radyolar.ercdn.net", "radyoturkuvaz/playlist.m3u8"))
 )
 
 class MainActivity : ComponentActivity() {
@@ -85,9 +88,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
 @SuppressLint("MissingPermission")
-
 @Composable
 fun AracAsistaniEkrani(geceModu: Boolean, onTemaDegistir: () -> Unit) {
     val context = LocalContext.current
@@ -155,7 +156,7 @@ fun AracAsistaniEkrani(geceModu: Boolean, onTemaDegistir: () -> Unit) {
         if (!havaGuncellendiMi || sonKonum != null) {
             try {
                 val sonuc = withContext(Dispatchers.IO) {
-                    val apiUrl = "https://" + "https://open-meteo.com"
+                    val apiUrl = linkKur("https", "https://open-meteo.com", "v1/forecast?latitude=$enlem&longitude=$boylam&current_weather=true")
                     val yanit = URL(apiUrl).readText()
                     val json = JSONObject(yanit).getJSONObject("current_weather")
                     Pair(json.getDouble("temperature").roundToInt(), json.getInt("weathercode"))
@@ -224,11 +225,11 @@ fun AracAsistaniEkrani(geceModu: Boolean, onTemaDegistir: () -> Unit) {
         }
         onDispose { locationManager.removeUpdates(listener) }
     }
+
     val sureMetni = String.format(Locale.getDefault(), "%02d:%02d", gecenSaniye / 3600, (gecenSaniye % 3600) / 60)
     val mesafeKmMetni = String.format(Locale.getDefault(), "%.1f km", toplamMesafeMetre / 1000.0)
     val kartRengi = if (geceModu) Color(0xFF12161F).copy(alpha = 0.93f) else Color.White.copy(alpha = 0.94f)
     val yaziRengi = if (geceModu) Color.White else Color(0xFF1A202C)
-
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -271,7 +272,8 @@ fun AracAsistaniEkrani(geceModu: Boolean, onTemaDegistir: () -> Unit) {
                     if (hedefMetni.isNotBlank()) {
                         val uri = Uri.parse("google.navigation:q=" + Uri.encode(hedefMetni))
                         try { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://" + "www.openstreetmap.org/search?query=" + Uri.encode(hedefMetni))))
+                            val osmUrl = linkKur("https", "www.openstreetmap.org", "search?query=" + Uri.encode(hedefMetni))
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(osmUrl)))
                         }
                     } else Toast.makeText(context, "Lütfen bir hedef yazın", Toast.LENGTH_SHORT).show()
                 }) {
@@ -325,7 +327,7 @@ fun AracAsistaniEkrani(geceModu: Boolean, onTemaDegistir: () -> Unit) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(text = if (gpsAktifMi) "GPS Aktif" else "Uydu Aranıyor...", fontSize = 11.sp, color = if (gpsAktifMi) Color(0xFF4CAF50) else Color(0xFFFF9800))
                                     Spacer(modifier = Modifier.width(10.dp))
-                                    TextButton(onClick = { toplamMesafeMetre = 0.0; gecenSaniye = 0L }, contentPadding = PaddingValues(0.dp), modifier = Modifier.height(22.dp)) {
+                                    TextButton(onClick = { toplamMesafeMetre = 0.0; gecenSaniye = 0L }, contentPadding = PaddingValues(0.dp), modifier = Modifier.height(32.dp)) {
                                         Text("Sayacı Sıfırla", fontSize = 11.sp)
                                     }
                                 }
@@ -370,50 +372,51 @@ fun AracAsistaniEkrani(geceModu: Boolean, onTemaDegistir: () -> Unit) {
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.VolumeDown, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(20.dp))
-                        Slider(value = sesSeviyesi, onValueChange = { sesSeviyesi = it; exoPlayer.volume = it }, modifier = Modifier.weight(1f).height(28.dp).padding(horizontal = 8.dp))
-                        Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(20.dp))
                     }
+                    Icon(Icons.Default.VolumeDown, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(20.dp))
+                    Slider(value = sesSeviyesi, onValueChange = { sesSeviyesi = it; exoPlayer.volume = it }, modifier = Modifier.weight(1f).height(28.dp).padding(horizontal = 8.dp))
+                    Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(20.dp))
                 }
             }
         }
+    }
 
-        if (kanalListesiAcikMi) {
-            AlertDialog(
-                onDismissRequest = { kanalListesiAcikMi = false },
-                title = { Text("Radyo Kanalı Seçin", fontWeight = FontWeight.Bold) },
-                text = {
-                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                        itemsIndexed(radyoListesi) { indeks, kanal ->
-                            val seciliMi = indeks == seciliKanalIndeks
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        kanaliCal(indeks)
-                                        kanalListesiAcikMi = false
-                                    }
-                                    .padding(vertical = 10.dp, horizontal = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column {
-                                    Text(text = kanal.ad, fontWeight = if (seciliMi) FontWeight.Bold else FontWeight.Normal, fontSize = 16.sp, color = if (seciliMi) Color(0xFF29B6F6) else Color.Unspecified)
-                                    Text(text = kanal.tur, fontSize = 12.sp, color = Color.Gray)
+    if (kanalListesiAcikMi) {
+        AlertDialog(
+            onDismissRequest = { kanalListesiAcikMi = false },
+            title = { Text("Radyo Kanalı Seçin", fontWeight = FontWeight.Bold) },
+            text = {
+                LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                    itemsIndexed(radyoListesi) { indeks, kanal ->
+                        val seciliMi = indeks == seciliKanalIndeks
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    kanaliCal(indeks)
+                                    kanalListesiAcikMi = false
                                 }
-                                if (seciliMi) Icon(Icons.Default.VolumeUp, contentDescription = "Çalıyor", tint = Color(0xFF29B6F6))
+                                .padding(vertical = 10.dp, horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(text = kanal.ad, fontWeight = if (seciliMi) FontWeight.Bold else FontWeight.Normal, fontSize = 16.sp, color = if (seciliMi) Color(0xFF29B6F6) else Color.Unspecified)
+                                Text(text = kanal.tur, fontSize = 12.sp, color = Color.Gray)
                             }
-                            HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
+                            if (seciliMi) Icon(Icons.Default.VolumeUp, contentDescription = "Çalıyor", tint = Color(0xFF29B6F6))
                         }
+                        HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f))
                     }
-                },
-                confirmButton = {
-                    TextButton(onClick = { kanalListesiAcikMi = false }) { Text("Kapat") }
                 }
-            )
-        }
+            },
+            confirmButton = {
+                TextButton(onClick = { kanalListesiAcikMi = false }) { Text("Kapat") }
+            }
+        )
     }
 }
+
 
 fun dereceyiYoneCevir(derece: Float): String {
     val yonler = arrayOf("Kuzey", "Kuzeydoğu", "Doğu", "Güneydoğu", "Güney", "Güneybatı", "Batı", "Kuzeybatı")
